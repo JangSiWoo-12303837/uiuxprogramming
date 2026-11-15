@@ -13,6 +13,7 @@
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
+    <a class="skip-link" href="#mainContent">본문 바로가기</a>
     <!--
   사용자: 면접을 준비하는 취업 준비생
   목적: 예상 질문에 대한 답변을 작성하고 부족한 부분을 점검한다.
@@ -36,7 +37,7 @@
       </nav>
     </header>
 
-    <main>
+    <main id="mainContent" tabindex="-1">
       <section id="about">
         <h2>서비스 소개</h2>
         <h3>첫 면접도 차근차근</h3>
@@ -46,7 +47,7 @@
 
         <img
           src="./assets/images/service.png"
-          alt="노트북으로 모의 면접을 연습하는 취업 준비생"
+          alt="노트북 화면의 면접관과 화상 면접을 연습하며 메모하는 지원자"
         />
       </section>
 
@@ -54,7 +55,7 @@
         <h2>면접 연습</h2>
         <p id="practiceProgress" aria-live="polite">1 / 3 · 질문 선택</p>
 
-        <div class="tabs" aria-label="면접 준비 기능">
+        <div class="tabs" role="group" aria-label="면접 연습 화면 선택">
           <button type="button" class="tab-button is-active" data-panel="questionPanel" aria-pressed="true" aria-controls="questionPanel">예상 질문</button>
           <button type="button" class="tab-button" data-panel="answerPanel" aria-pressed="false" aria-controls="answerPanel">답변 연습</button>
           <a class="record-link" href="#records">연습 기록 보기</a>
@@ -81,7 +82,7 @@
               <label for="answerInput">나의 답변 <span class="required">필수</span></label>
               <p id="answerHelp" class="field-help">앞뒤 공백을 제외하고 20~500자로 작성해 주세요. 경험이나 이유를 한 가지 넣어 보세요.</p>
               <textarea id="answerInput" name="answer" rows="6" minlength="20" maxlength="500" required placeholder="질문에 대한 답변을 작성해 보세요." aria-describedby="answerHelp answerMessage answerError"></textarea>
-              <p id="answerMessage" class="field-help" aria-live="polite">0 / 500자 · 20자 이상 작성해 주세요.</p>
+              <p id="answerMessage" class="field-help">0 / 500자 · 20자 이상 작성해 주세요.</p>
               <p id="answerError" class="field-error" role="alert"></p>
 
               <label class="check-row" for="targetOption">
@@ -94,7 +95,7 @@
                 <label for="targetRole">지원 직무 <span class="required">선택 시 필수</span></label>
                 <input id="targetRole" name="targetRole" type="text" minlength="2" maxlength="40" required disabled placeholder="예: 프론트엔드 개발자" aria-describedby="roleHelp roleMessage roleError" />
                 <p id="roleHelp" class="field-help">앞뒤 공백을 제외하고 2~40자로 작성해 주세요.</p>
-                <p id="roleMessage" class="field-help" aria-live="polite">0 / 40자</p>
+                <p id="roleMessage" class="field-help">0 / 40자</p>
                 <p id="roleError" class="field-error" role="alert"></p>
               </fieldset>
               <div class="practice-actions">
@@ -129,7 +130,7 @@
           <button type="button" class="filter-button" data-filter="pending" aria-pressed="false">점검 전</button>
           <button type="button" class="filter-button" data-filter="reviewed" aria-pressed="false">점검 완료</button>
         </div>
-        <p id="recordCount" role="status" aria-live="polite">전체 · 0개</p>
+        <p id="recordCount">전체 · 0개</p>
         <p id="recordStatus" role="status" aria-live="polite"></p>
         <div id="recordEmpty" class="feature-card">
           <h3>아직 기록한 답변이 없습니다.</h3>
@@ -197,19 +198,22 @@
       <section id="subscribe" class="subscribe-card">
         <h2>면접 준비 팁 받아보기</h2>
         <form id="subscribeForm">
-          <label for="email">이메일</label>
+          <label for="email">이메일 <span class="required">필수</span></label>
           <input
             type="email"
             id="email"
             name="email"
+            autocomplete="email"
+            inputmode="email"
             placeholder="name@example.com"
             required
-            aria-describedby="subscribeMessage"
+            aria-describedby="emailHelp subscribeMessage"
           />
           <button id="subscribeButton" type="submit" disabled>면접 팁 신청하기</button>
         </form>
 
-        <p id="subscribeMessage" aria-live="polite">
+        <p id="emailHelp" class="field-help">이메일 주소를 입력해 주세요. 예: name@example.com</p>
+        <p id="subscribeMessage" role="status" aria-live="polite">
           이메일을 입력한 뒤 신청해주세요.
         </p>
         <p>수업용 신청 화면으로, 실제 이메일은 발송되지 않습니다.</p>

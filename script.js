@@ -56,7 +56,7 @@ function validateField(input, errorId, minimum, maximum, label) {
   if (message) {
     input.setAttribute("aria-invalid", "true");
     input.classList.add("has-error");
-    document.getElementById(errorId).textContent = message;
+    document.getElementById(errorId).textContent = "오류: " + message;
   }
   input.classList.toggle("is-valid", !message);
   return !message;
@@ -115,15 +115,46 @@ function setMenuOpen(open) {
 menuToggle.addEventListener("click", function () {
   setMenuOpen(menuToggle.getAttribute("aria-expanded") !== "true");
 });
-mobileMenu.addEventListener("change", function () { setMenuOpen(false); });
-mainNav.addEventListener("keydown", function (event) {
-  if (event.key === "Escape" && mobileMenu.matches) {
+mobileMenu.addEventListener("change", function () {
+  const focusInMenu = mainNav.contains(document.activeElement);
+  const focusOnToggle = document.activeElement === menuToggle;
+  setMenuOpen(false);
+  if (mobileMenu.matches && focusInMenu) menuToggle.focus();
+  if (!mobileMenu.matches && focusOnToggle) (mainNav.querySelector("[aria-current]") || navLinks[0]).focus();
+});
+document.addEventListener("keydown", function (event) {
+  if (event.key === "Escape" && mobileMenu.matches && mainNav.classList.contains("is-open")) {
+    event.preventDefault();
     setMenuOpen(false);
     menuToggle.focus();
   }
 });
 navLinks.forEach(function (link) {
-  link.addEventListener("click", function () { setMenuOpen(false); });
+  link.addEventListener("click", function (event) {
+    event.preventDefault();
+    const hash = link.getAttribute("href");
+    moveTo(hash);
+    focusDestination(hash);
+  });
+});
+
+function focusDestination(hash) {
+  const destination = document.querySelector(hash);
+  if (!destination) return;
+  const heading = destination.querySelector("h2") || destination;
+  heading.tabIndex = -1;
+  heading.focus();
+}
+
+document.querySelector(".skip-link").addEventListener("click", function (event) {
+  event.preventDefault();
+  moveTo("#mainContent");
+  document.querySelector("#mainContent").focus();
+});
+document.querySelector(".record-link").addEventListener("click", function (event) {
+  event.preventDefault();
+  moveTo("#records");
+  focusDestination("#records");
 });
 
 function setPracticePanel(index) {
@@ -139,7 +170,7 @@ function setPracticePanel(index) {
 // 주소를 기준으로 메뉴를 표시하므로 새로고침과 뒤로 가기도 같은 경로를 쓴다.
 function updateLocation() {
   const hash = location.hash || "#about";
-  const menuHash = hash === "#answerPanel" ? "#features" : hash;
+  const menuHash = hash === "#mainContent" ? "#about" : hash === "#answerPanel" ? "#features" : hash;
   navLinks.forEach(function (link) {
     const current = link.getAttribute("href") === menuHash;
     link.classList.toggle("is-current", current);
@@ -248,7 +279,9 @@ function renderRecords() {
   recordEmpty.querySelector("p").textContent = noRecords ? "면접 질문을 고르고 첫 답변을 작성해 보세요."
     : currentFilter === "pending" ? "전체에서 기록을 확인하거나 새 답변을 연습해 보세요."
     : "전체 또는 점검 전에서 답변을 열고 자기 점검을 해보세요.";
-  recordEmpty.querySelector("a").hidden = !noRecords;
+  const emptyAction = recordEmpty.querySelector("a");
+  emptyAction.textContent = noRecords ? "답변 작성하러 가기" : "전체 답변 보기";
+  emptyAction.setAttribute("href", noRecords ? "#features" : "#records");
   recordList.replaceChildren();
   visible.forEach(function (record) {
     const item = document.createElement("li");
@@ -276,17 +309,36 @@ function renderRecords() {
   });
 }
 
+function announceRecords() {
+  const count = getVisibleRecords().length;
+  const filterName = document.querySelector('.filter-button[aria-pressed="true"]').textContent.trim();
+  recordStatus.textContent = count > 0 ? filterName + " 답변 " + count + "개가 표시됩니다."
+    : filterName + " 답변이 없습니다. " + (records.length === 0 ? "첫 답변을 작성해 보세요." : "전체 답변 보기로 돌아가거나 다른 필터를 선택해 보세요.");
+}
+
 filterButtons.forEach(function (button) {
   button.addEventListener("click", function () {
     currentFilter = button.dataset.filter;
     moveTo("#records");
     renderRecords();
-    recordStatus.textContent = "";
+    announceRecords();
     if (!getVisibleRecords().some(record => record.id === selectedRecordId)) {
       recordDetail.hidden = true;
       selectedRecordId = null;
     }
   });
+});
+
+recordEmpty.querySelector("a").addEventListener("click", function (event) {
+  event.preventDefault();
+  if (records.length === 0) {
+    moveTo("#features");
+    focusDestination("#features");
+  } else {
+    const allButton = document.querySelector('[data-filter="all"]');
+    allButton.click();
+    allButton.focus();
+  }
 });
 
 function selectRecord(id) {
@@ -356,6 +408,7 @@ practiceForm.addEventListener("submit", async function (event) {
     controls.forEach((control, index) => { if (control.isConnected) control.disabled = previousDisabled[index]; });
     saveButton.textContent = "답변 기록 완료하기";
     if (succeeded) document.querySelector("#recordDetailTitle").focus();
+    else saveButton.focus();
   }
 });
 
@@ -422,6 +475,7 @@ function saveReview(reviewed) {
   try {
     saveRecords(records.map(item => item.id === record.id ? updated : item));
     renderRecords();
+    announceRecords();
     reviewMessage.classList.remove("is-error");
     return true;
   } catch {
@@ -500,13 +554,17 @@ const subscribeMessage = document.querySelector("#subscribeMessage");
 
 emailInput.addEventListener("input", function () {
   subscribeMessage.classList.remove("is-success");
+  subscribeMessage.classList.remove("is-error");
+  emailInput.removeAttribute("aria-invalid");
   subscribeButton.textContent = "면접 팁 신청하기";
 
   if (emailInput.value === "") {
     subscribeMessage.textContent = "이메일을 입력한 뒤 신청해주세요.";
     subscribeButton.disabled = true;
   } else if (!emailInput.validity.valid) {
-    subscribeMessage.textContent = "이메일 형식을 확인해 주세요. 예: name@example.com";
+    emailInput.setAttribute("aria-invalid", "true");
+    subscribeMessage.classList.add("is-error");
+    subscribeMessage.textContent = "오류: 이메일 형식을 확인해 주세요. 예: name@example.com";
     subscribeButton.disabled = true;
   } else {
     subscribeMessage.textContent = "신청할 수 있는 이메일입니다.";
@@ -520,4 +578,6 @@ subscribeForm.addEventListener("submit", function (event) {
   subscribeMessage.classList.add("is-success");
   subscribeButton.textContent = "신청 완료";
   subscribeButton.disabled = true;
+  subscribeMessage.tabIndex = -1;
+  subscribeMessage.focus();
 });
