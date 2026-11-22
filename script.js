@@ -1,5 +1,68 @@
-const tabButtons = document.querySelectorAll(".tab-button");
-const tabPanels = document.querySelectorAll(".tab-panel");
+// 다른 탭에도 사용할 수 있도록 버튼과 패널의 연결은 aria-controls에서 읽는다.
+function createTabs(tabList, onChange) {
+  const buttons = [...tabList.querySelectorAll('[role="tab"]')];
+  const panels = buttons.map(button => document.getElementById(button.getAttribute("aria-controls")));
+
+  function select(index, focus = false) {
+    if (!buttons[index] || buttons[index].disabled) return;
+    const focusWillHide = panels.some((panel, i) => i !== index && panel.contains(document.activeElement));
+    buttons.forEach(function (button, i) {
+      const selected = i === index;
+      button.classList.toggle("is-active", selected);
+      button.setAttribute("aria-selected", String(selected));
+      button.tabIndex = selected ? 0 : -1;
+      panels[i].hidden = !selected;
+    });
+    if (focus || focusWillHide) buttons[index].focus();
+  }
+
+  function activate(index) {
+    if (buttons[index].disabled) return;
+    select(index, true);
+    if (onChange) onChange(index);
+  }
+
+  tabList.addEventListener("click", function (event) {
+    const index = buttons.indexOf(event.target.closest('[role="tab"]'));
+    if (index !== -1) activate(index);
+  });
+  tabList.addEventListener("keydown", function (event) {
+    const index = buttons.indexOf(event.target.closest('[role="tab"]'));
+    if (index === -1) return;
+    let next;
+    if (event.key === "ArrowRight") next = (index + 1) % buttons.length;
+    else if (event.key === "ArrowLeft") next = (index - 1 + buttons.length) % buttons.length;
+    else if (event.key === "Home") next = 0;
+    else if (event.key === "End") next = buttons.length - 1;
+    else return;
+    event.preventDefault();
+    activate(next);
+  });
+  const initial = buttons.findIndex(button => button.getAttribute("aria-selected") === "true");
+  select(initial < 0 ? 0 : initial);
+  return { select };
+}
+
+// 한 그룹 안의 버튼을 공통 이벤트로 처리한다. 각 안내는 독립적으로 열 수 있다.
+function createAccordion(root) {
+  const buttons = [...root.querySelectorAll(".accordion-trigger")];
+  function setOpen(button, open) {
+    const panel = document.getElementById(button.getAttribute("aria-controls"));
+    button.setAttribute("aria-expanded", String(open));
+    button.querySelector(".accordion-state").textContent = open ? "접기 −" : "펼치기 +";
+    if (!open && panel.contains(document.activeElement)) button.focus();
+    panel.hidden = !open;
+  }
+  buttons.forEach(button => setOpen(button, button.getAttribute("aria-expanded") === "true"));
+  root.addEventListener("click", function (event) {
+    const button = event.target.closest(".accordion-trigger");
+    if (buttons.includes(button)) setOpen(button, button.getAttribute("aria-expanded") !== "true");
+  });
+  return { setOpen };
+}
+
+const practiceTabs = createTabs(document.querySelector("[data-tabs]"), showTab);
+document.querySelectorAll("[data-accordion]").forEach(createAccordion);
 const practiceProgress = document.querySelector("#practiceProgress");
 const questionSelect = document.querySelector("#questionSelect");
 const questionMessage = document.querySelector("#questionMessage");
@@ -158,11 +221,7 @@ document.querySelector(".record-link").addEventListener("click", function (event
 });
 
 function setPracticePanel(index) {
-  tabButtons.forEach(function (button, i) {
-    button.classList.toggle("is-active", i === index);
-    button.setAttribute("aria-pressed", String(i === index));
-    tabPanels[i].hidden = i !== index;
-  });
+  practiceTabs.select(index);
   practiceProgress.textContent = index === 0 ? "1 / 3 · 질문 선택"
     : answerConfirm.hidden ? "2 / 3 · 답변 입력" : "3 / 3 · 내용 확인";
 }
@@ -184,6 +243,7 @@ function updateLocation() {
   setMenuOpen(false);
 }
 window.addEventListener("hashchange", updateLocation);
+window.addEventListener("popstate", updateLocation);
 
 function moveTo(hash) {
   if (location.hash !== hash) location.hash = hash;
@@ -191,12 +251,11 @@ function moveTo(hash) {
 }
 
 function showTab(index) {
-  setPracticePanel(index);
-  moveTo(index === 0 ? "#features" : "#answerPanel");
+  // 기본 앵커 이동이 탭의 키보드 초점을 패널로 가져가지 않도록 주소만 갱신한다.
+  const hash = index === 0 ? "#features" : "#answerPanel";
+  if (location.hash !== hash) history.pushState(null, "", hash);
+  updateLocation();
 }
-tabButtons.forEach(function (button, index) {
-  button.addEventListener("click", function () { showTab(index); });
-});
 
 function updateAnswer() {
   if (answerInput.getAttribute("aria-invalid") === "true") {

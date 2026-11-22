@@ -55,14 +55,17 @@
         <h2>면접 연습</h2>
         <p id="practiceProgress" aria-live="polite">1 / 3 · 질문 선택</p>
 
-        <div class="tabs" role="group" aria-label="면접 연습 화면 선택">
-          <button type="button" class="tab-button is-active" data-panel="questionPanel" aria-pressed="true" aria-controls="questionPanel">예상 질문</button>
-          <button type="button" class="tab-button" data-panel="answerPanel" aria-pressed="false" aria-controls="answerPanel">답변 연습</button>
+        <p id="tabHelp" class="field-help">탭에서 ←·→ 키로 화면을 바꾸고, Home·End 키로 처음·마지막 탭을 선택할 수 있습니다.</p>
+        <div class="practice-navigation">
+          <div class="tabs" data-tabs role="tablist" aria-label="면접 연습 화면 선택" aria-describedby="tabHelp">
+            <button id="questionTab" type="button" role="tab" class="tab-button is-active" aria-selected="true" tabindex="0" aria-controls="questionPanel">예상 질문</button>
+            <button id="answerTab" type="button" role="tab" class="tab-button" aria-selected="false" tabindex="-1" aria-controls="answerPanel">답변 연습</button>
+          </div>
           <a class="record-link" href="#records">연습 기록 보기</a>
         </div>
 
         <form id="practiceForm" novalidate aria-busy="false">
-          <div id="questionPanel" class="feature-card tab-panel">
+          <div id="questionPanel" class="feature-card tab-panel" role="tabpanel" aria-labelledby="questionTab">
             <h3>연습할 질문 고르기</h3>
             <label for="questionSelect">질문 종류</label>
             <select id="questionSelect" name="question" aria-describedby="questionMessage">
@@ -75,7 +78,7 @@
             <button id="startButton" type="button">답변 작성 시작하기</button>
           </div>
 
-          <div id="answerPanel" class="feature-card tab-panel" hidden>
+          <div id="answerPanel" class="feature-card tab-panel" role="tabpanel" aria-labelledby="answerTab" hidden>
             <div id="answerEditor">
               <h3>답변 작성하기</h3>
               <p id="practiceQuestion">자기소개를 해주세요.</p>
@@ -193,6 +196,44 @@
           <li>답변 점검하기를 눌러 잘 지킨 항목을 체크하고 결과를 확인합니다.</li>
           <li>점검 전·점검 완료 필터로 기록을 살펴보고, 답변을 보완하거나 새 답변을 연습합니다.</li>
         </ol>
+
+        <h3>면접 연습 도움말</h3>
+        <p class="field-help">제목을 누르면 안내를 펼치거나 접을 수 있습니다. 여러 안내를 함께 열어 비교해 보세요.</p>
+        <div class="accordion" data-accordion>
+          <div class="accordion-item">
+            <h4 class="accordion-heading">
+              <button id="writingGuideButton" class="accordion-trigger" type="button" aria-expanded="false" aria-controls="writingGuide">
+                <span>답변은 어떻게 작성하나요?</span><span class="accordion-state" aria-hidden="true">펼치기 +</span>
+              </button>
+            </h4>
+            <div id="writingGuide" class="accordion-panel" role="region" aria-labelledby="writingGuideButton" hidden>
+              <p>먼저 예상 질문을 고르고, 답변 연습에서 앞뒤 공백을 제외한 20~500자의 답변을 작성하세요. 결론, 구체적인 경험, 배운 점 순서로 정리하면 좋습니다.</p>
+              <p>지원 직무에 맞춰 연습하기를 선택하면 직무를 2~40자로 함께 기록할 수 있습니다. 작성한 답변 확인하기를 누른 뒤 내용을 확인하고 기록하세요.</p>
+            </div>
+          </div>
+          <div class="accordion-item">
+            <h4 class="accordion-heading">
+              <button id="reviewGuideButton" class="accordion-trigger" type="button" aria-expanded="false" aria-controls="reviewGuide">
+                <span>자기 점검은 어떻게 하나요?</span><span class="accordion-state" aria-hidden="true">펼치기 +</span>
+              </button>
+            </h4>
+            <div id="reviewGuide" class="accordion-panel" role="region" aria-labelledby="reviewGuideButton" hidden>
+              <p>연습 기록의 답변 보기에서 답변 점검하기를 누르세요. 질문에 맞는 내용, 구체적인 경험, 간결한 전달 중 잘 지킨 항목을 체크하고 점검 결과 보기를 누르면 보완할 내용을 안내합니다.</p>
+              <p>체크한 항목이 없어도 결과를 볼 수 있습니다. 답변을 수정하거나 체크를 바꾸면 점검 전으로 돌아가므로 결과 보기를 다시 눌러 주세요. AI 분석이 아닌 직접 체크한 내용을 기준으로 한 결과입니다.</p>
+            </div>
+          </div>
+          <div class="accordion-item">
+            <h4 class="accordion-heading">
+              <button id="storageGuideButton" class="accordion-trigger" type="button" aria-expanded="false" aria-controls="storageGuide">
+                <span>연습 기록은 어디에 보관되나요?</span><span class="accordion-state" aria-hidden="true">펼치기 +</span>
+              </button>
+            </h4>
+            <div id="storageGuide" class="accordion-panel" role="region" aria-labelledby="storageGuideButton" hidden>
+              <p>답변과 자기 점검은 현재 브라우저에 저장됩니다. 같은 주소와 브라우저에서 다시 접속하면 기록을 불러올 수 있고, 새 답변을 연습해도 이전 기록은 남습니다.</p>
+              <p>다른 기기나 브라우저에는 자동으로 공유되지 않습니다. 브라우저의 사이트 데이터를 지우면 기록도 사라질 수 있으므로 중요한 답변은 따로 보관해 주세요.</p>
+            </div>
+          </div>
+        </div>
       </section>
 
       <section id="subscribe" class="subscribe-card">
