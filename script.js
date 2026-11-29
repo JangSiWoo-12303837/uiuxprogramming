@@ -91,6 +91,124 @@ const submitStatus = document.querySelector("#submitStatus");
 const saveButton = document.querySelector("#saveButton");
 const storageKey = "interview-practice-records-v2";
 let isSaving = false;
+const draftKey = "interview-practice-draft-v1";
+const draftStatus = document.querySelector("#draftStatus");
+const discardDraftButton = document.querySelector("#discardDraftButton");
+let draftReady = false;
+let draftActive = false;
+
+function getDraftStep() {
+  if (document.querySelector("#questionTab").getAttribute("aria-selected") === "true") return 1;
+  return answerConfirm.hidden ? 2 : 3;
+}
+
+function persistDraft() {
+  if (!draftReady || !draftActive || isSaving) return;
+  const draft = {
+    version: 1, question: questionSelect.value, answer: answerInput.value,
+    targeted: targetOption.checked, targetRole: targetRole.value,
+    step: getDraftStep(), editingRecordId
+  };
+  const hasContent = draft.answer.length > 0 || draft.targetRole.length > 0 || draft.targeted
+    || draft.question !== questionSelect.options[0].value || draft.step > 1;
+  if (!hasContent) { clearDraft(); return; }
+  discardDraftButton.hidden = false;
+  try {
+    if (new URLSearchParams(location.search).get("draft-error") === "1") throw new Error("임시 보관 실패 확인용");
+    sessionStorage.setItem(draftKey, JSON.stringify(draft));
+    draftStatus.classList.remove("is-error");
+    // 타이핑할 때마다 화면 낭독기에 알리지 않도록 같은 문장은 갱신하지 않는다.
+    const message = "작성 중인 내용을 이 탭에 임시 보관했습니다. 새로고침해도 이어서 작성할 수 있습니다. 최종 기록은 아직 완료되지 않았습니다.";
+    if (draftStatus.textContent !== message) draftStatus.textContent = message;
+  } catch {
+    draftStatus.classList.add("is-error");
+    draftStatus.textContent = "최신 내용을 임시 보관하지 못했습니다. 현재 입력은 유지되지만 새로고침하면 최신 수정이 사라질 수 있습니다. 새로고침하지 말고 답변 기록을 완료해 주세요.";
+  }
+}
+
+function clearDraft() {
+  try {
+    sessionStorage.removeItem(draftKey);
+    draftActive = false;
+    discardDraftButton.hidden = true;
+    draftStatus.classList.remove("is-error");
+    draftStatus.textContent = "임시 초안이 없습니다. 새 답변을 작성하면 이 탭에 임시 보관됩니다.";
+    return true;
+  } catch {
+    draftStatus.classList.add("is-error");
+    draftStatus.textContent = "임시 초안을 지우지 못했습니다. 브라우저 저장 설정을 확인하고 다시 시도해 주세요.";
+    return false;
+  }
+}
+
+function resetPractice() {
+  editingRecordId = null;
+  practiceForm.reset();
+  clearFieldError(answerInput, "answerError");
+  clearFieldError(targetRole, "roleError");
+  syncTargetFields();
+  updateAnswer();
+  questionMessage.textContent = "선택한 질문: " + questionSelect.value;
+  practiceQuestion.textContent = questionSelect.value;
+  confirmQuestion.textContent = "";
+  confirmAnswer.textContent = "";
+  document.querySelector("#confirmContext").textContent = "";
+  submitStatus.classList.remove("is-error");
+  answerEditor.hidden = false;
+  answerConfirm.hidden = true;
+  document.querySelector("#checkAnswerButton").disabled = false;
+}
+
+function restoreDraft() {
+  try {
+    const raw = sessionStorage.getItem(draftKey);
+    if (raw === null) return;
+    const draft = JSON.parse(raw);
+    if (!draft || draft.version !== 1
+      || ![...questionSelect.options].some(option => option.value === draft.question)
+      || typeof draft.answer !== "string" || draft.answer.length > 500
+      || typeof draft.targeted !== "boolean" || typeof draft.targetRole !== "string" || draft.targetRole.length > 40
+      || ![1, 2, 3].includes(draft.step)
+      || !(draft.editingRecordId === null || typeof draft.editingRecordId === "string")) throw new Error("손상된 초안");
+    if (draft.editingRecordId && !records.some(record => record.id === draft.editingRecordId)) throw new Error("수정할 기록 없음");
+    questionSelect.value = draft.question;
+    answerInput.value = draft.answer;
+    targetOption.checked = draft.targeted;
+    targetRole.value = draft.targetRole;
+    editingRecordId = draft.editingRecordId;
+    questionMessage.textContent = "선택한 질문: " + draft.question;
+    practiceQuestion.textContent = draft.question;
+    syncTargetFields();
+    updateAnswer();
+    const valid = draft.answer.trim().length >= 20
+      && (!draft.targeted || draft.targetRole.trim().length >= 2);
+    const step = draft.step === 3 && !valid ? 2 : draft.step;
+    answerEditor.hidden = step === 3;
+    answerConfirm.hidden = step !== 3;
+    document.querySelector("#checkAnswerButton").disabled = step === 3;
+    if (step === 3) {
+      confirmQuestion.textContent = draft.question;
+      confirmAnswer.textContent = draft.answer.trim();
+      document.querySelector("#confirmContext").textContent = draft.targeted ? "지원 직무: " + draft.targetRole.trim() : "일반 면접 연습";
+    }
+    history.replaceState(null, "", step === 1 ? "#features" : "#answerPanel");
+    updateLocation();
+    draftActive = true;
+    discardDraftButton.hidden = false;
+    draftStatus.textContent = "작성 중이던 초안과 " + step + "단계 화면을 복구했습니다. 내용을 확인하고 이어서 작성해 주세요. 최종 기록은 아직 완료되지 않았습니다.";
+  } catch {
+    clearDraft();
+    resetPractice();
+    history.replaceState(null, "", "#features");
+    updateLocation();
+    draftStatus.classList.add("is-error");
+    draftStatus.textContent = "초안을 읽을 수 없어 빈 질문 선택 화면으로 돌아왔습니다. 새 답변을 작성해 주세요. 완료한 기록은 연습 기록에서 확인할 수 있습니다.";
+  }
+}
+
+practiceForm.addEventListener("input", function () { draftActive = true; queueMicrotask(persistDraft); });
+practiceForm.addEventListener("change", function () { draftActive = true; queueMicrotask(persistDraft); });
+discardDraftButton.addEventListener("click", restartPractice);
 
 function syncTargetFields() {
   const open = targetOption.checked;
@@ -241,6 +359,7 @@ function updateLocation() {
   if (hash === "#features") setPracticePanel(0);
   if (hash === "#answerPanel") setPracticePanel(1);
   setMenuOpen(false);
+  persistDraft();
 }
 window.addEventListener("hashchange", updateLocation);
 window.addEventListener("popstate", updateLocation);
@@ -269,6 +388,7 @@ function updateAnswer() {
 }
 
 function showEditor() {
+  draftActive = true;
   document.querySelector("#checkAnswerButton").disabled = false;
   answerEditor.hidden = false;
   answerConfirm.hidden = true;
@@ -288,7 +408,6 @@ questionSelect.addEventListener("change", function () {
 });
 answerInput.addEventListener("input", updateAnswer);
 document.querySelector("#startButton").addEventListener("click", function () {
-  editingRecordId = null;
   showEditor();
 });
 document.querySelector("#backQuestionButton").addEventListener("click", function () {
@@ -447,7 +566,8 @@ practiceForm.addEventListener("submit", async function (event) {
     await new Promise(resolve => window.setTimeout(resolve, 700));
     if (new URLSearchParams(location.search).get("save-error") === "1") throw new Error("저장 실패 확인용");
     saveRecords(nextRecords);
-    editingRecordId = record.id;
+    clearDraft();
+    resetPractice();
     currentFilter = "all";
     renderRecords();
     selectRecord(record.id);
@@ -466,7 +586,12 @@ practiceForm.addEventListener("submit", async function (event) {
     practiceForm.setAttribute("aria-busy", "false");
     controls.forEach((control, index) => { if (control.isConnected) control.disabled = previousDisabled[index]; });
     saveButton.textContent = "답변 기록 완료하기";
-    if (succeeded) document.querySelector("#recordDetailTitle").focus();
+    if (succeeded) {
+      syncTargetFields();
+      setPracticePanel(0);
+      document.querySelector("#checkAnswerButton").disabled = false;
+      document.querySelector("#recordDetailTitle").focus();
+    }
     else saveButton.focus();
   }
 });
@@ -489,25 +614,13 @@ document.querySelector("#editRecordButton").addEventListener("click", function (
 });
 
 // 새 답변은 입력만 비운다. 이미 저장한 연습 기록은 보관한다.
-document.querySelector("#restartButton").addEventListener("click", function () {
-  editingRecordId = null;
-  practiceForm.reset();
-  clearFieldError(answerInput, "answerError");
-  clearFieldError(targetRole, "roleError");
-  syncTargetFields();
-  updateAnswer();
-  questionMessage.textContent = "선택한 질문: " + questionSelect.value;
-  practiceQuestion.textContent = questionSelect.value;
-  confirmQuestion.textContent = "";
-  confirmAnswer.textContent = "";
-  document.querySelector("#confirmContext").textContent = "";
-  submitStatus.classList.remove("is-error");
-  answerEditor.hidden = false;
-  answerConfirm.hidden = true;
-  document.querySelector("#checkAnswerButton").disabled = false;
+function restartPractice() {
+  if (isSaving || !clearDraft()) return;
+  resetPractice();
   showTab(0);
   questionSelect.focus();
-});
+}
+document.querySelector("#restartButton").addEventListener("click", restartPractice);
 
 function showReviewResult() {
   const tips = ["질문에서 묻는 내용에 맞춰 첫 문장을 써 보세요.", "직접 겪은 경험이나 그렇게 생각한 이유를 하나 넣어 보세요.", "반복되는 표현을 줄이고 핵심 내용부터 말해 보세요."];
@@ -605,6 +718,8 @@ try {
 syncTargetFields();
 renderRecords();
 updateLocation();
+restoreDraft();
+draftReady = true;
 
 const subscribeForm = document.querySelector("#subscribeForm");
 const emailInput = document.querySelector("#email");

@@ -567,3 +567,14 @@ button:disabled:hover,
 .filter-button:disabled:hover {
   background-color: #deddea;
 }
+
+/* 복구 상태를 입력 영역 앞에서 안내한다. 좁은 화면에서도 버튼과 문장이 겹치지 않는다. */
+.draft-notice {
+  margin-bottom: 16px;
+  padding: 16px;
+  border: 1px solid #76718c;
+  border-radius: 12px;
+  background-color: #fff;
+}
+.draft-notice p { margin: 0 0 12px; }
+.draft-notice button { max-width: 100%; white-space: normal; }
