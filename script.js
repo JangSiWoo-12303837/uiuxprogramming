@@ -97,6 +97,25 @@ const discardDraftButton = document.querySelector("#discardDraftButton");
 let draftReady = false;
 let draftActive = false;
 
+// 보관 상태와 최종 저장 상태를 같은 자리에서 문장·표시로 함께 구분한다.
+function setDraftNotice(state, message) {
+  const labels = {
+    empty: "작성 전 · 임시 초안 없음",
+    draft: "임시 보관됨 · 최종 저장 전",
+    restored: "초안 복구됨 · 최종 저장 전",
+    saving: "최종 저장 중",
+    saved: "최종 저장 완료",
+    "draft-error": "임시 보관 실패",
+    "save-error": "최종 저장 실패",
+    "reset-error": "초안 초기화 확인 필요"
+  };
+  draftStatus.closest(".draft-notice").dataset.state = state;
+  const label = document.querySelector("#saveStateLabel");
+  if (label.textContent !== labels[state]) label.textContent = labels[state];
+  draftStatus.classList.toggle("is-error", state.endsWith("error"));
+  if (draftStatus.textContent !== message) draftStatus.textContent = message;
+}
+
 function getDraftStep() {
   if (document.querySelector("#questionTab").getAttribute("aria-selected") === "true") return 1;
   return answerConfirm.hidden ? 2 : 3;
@@ -116,13 +135,11 @@ function persistDraft() {
   try {
     if (new URLSearchParams(location.search).get("draft-error") === "1") throw new Error("임시 보관 실패 확인용");
     sessionStorage.setItem(draftKey, JSON.stringify(draft));
-    draftStatus.classList.remove("is-error");
     // 타이핑할 때마다 화면 낭독기에 알리지 않도록 같은 문장은 갱신하지 않는다.
-    const message = "작성 중인 내용을 이 탭에 임시 보관했습니다. 새로고침해도 이어서 작성할 수 있습니다. 최종 기록은 아직 완료되지 않았습니다.";
-    if (draftStatus.textContent !== message) draftStatus.textContent = message;
+    const message = "이 탭에 초안만 임시 보관했습니다. 지금 작성 중인 내용은 연습 기록에 아직 반영되지 않았습니다. 내용 확인 후 ‘답변 최종 저장하기’를 눌러 주세요.";
+    setDraftNotice("draft", message);
   } catch {
-    draftStatus.classList.add("is-error");
-    draftStatus.textContent = "최신 내용을 임시 보관하지 못했습니다. 현재 입력은 유지되지만 새로고침하면 최신 수정이 사라질 수 있습니다. 새로고침하지 말고 답변 기록을 완료해 주세요.";
+    setDraftNotice("draft-error", "최신 초안을 임시 보관하지 못했습니다. 최종 저장도 아직 완료되지 않았습니다. 현재 입력은 유지되지만 새로고침하면 최신 수정이 사라질 수 있습니다. 내용 확인 후 답변을 최종 저장해 주세요.");
   }
 }
 
@@ -131,12 +148,10 @@ function clearDraft() {
     sessionStorage.removeItem(draftKey);
     draftActive = false;
     discardDraftButton.hidden = true;
-    draftStatus.classList.remove("is-error");
-    draftStatus.textContent = "임시 초안이 없습니다. 새 답변을 작성하면 이 탭에 임시 보관됩니다.";
+    setDraftNotice("empty", "임시 초안이 없습니다. 작성하면 이 탭에 임시 보관됩니다. 완료한 답변은 연습 기록에서 확인할 수 있습니다.");
     return true;
   } catch {
-    draftStatus.classList.add("is-error");
-    draftStatus.textContent = "임시 초안을 지우지 못했습니다. 브라우저 저장 설정을 확인하고 다시 시도해 주세요.";
+    setDraftNotice("reset-error", "임시 초안을 지우지 못했습니다. 브라우저 저장 설정을 확인하고 다시 시도해 주세요.");
     return false;
   }
 }
@@ -195,14 +210,13 @@ function restoreDraft() {
     updateLocation();
     draftActive = true;
     discardDraftButton.hidden = false;
-    draftStatus.textContent = "작성 중이던 초안과 " + step + "단계 화면을 복구했습니다. 내용을 확인하고 이어서 작성해 주세요. 최종 기록은 아직 완료되지 않았습니다.";
+    setDraftNotice("restored", "작성 중이던 초안과 " + step + "단계 화면을 복구했습니다. 지금 작성 중인 내용은 연습 기록에 아직 반영되지 않았습니다. 내용을 확인한 뒤 ‘답변 최종 저장하기’를 눌러 주세요.");
   } catch {
     clearDraft();
     resetPractice();
     history.replaceState(null, "", "#features");
     updateLocation();
-    draftStatus.classList.add("is-error");
-    draftStatus.textContent = "초안을 읽을 수 없어 빈 질문 선택 화면으로 돌아왔습니다. 새 답변을 작성해 주세요. 완료한 기록은 연습 기록에서 확인할 수 있습니다.";
+    setDraftNotice("reset-error", "초안을 읽을 수 없어 빈 질문 선택 화면으로 돌아왔습니다. 새 답변을 작성해 주세요. 완료한 기록은 연습 기록에서 확인할 수 있습니다.");
   }
 }
 
@@ -341,7 +355,7 @@ document.querySelector(".record-link").addEventListener("click", function (event
 function setPracticePanel(index) {
   practiceTabs.select(index);
   practiceProgress.textContent = index === 0 ? "1 / 3 · 질문 선택"
-    : answerConfirm.hidden ? "2 / 3 · 답변 입력" : "3 / 3 · 내용 확인";
+    : answerConfirm.hidden ? "2 / 3 · 답변 입력" : "3 / 3 · 최종 저장 전 확인";
 }
 
 // 주소를 기준으로 메뉴를 표시하므로 새로고침과 뒤로 가기도 같은 경로를 쓴다.
@@ -466,7 +480,7 @@ function renderRecords() {
     item.className = "record-card";
     const state = document.createElement("p");
     state.className = "record-state";
-    state.textContent = record.reviewed ? "점검 완료" : "점검 전";
+    state.textContent = record.reviewed ? "최종 저장 완료 · 점검 완료" : "최종 저장 완료 · 점검 전";
     const title = document.createElement("h3");
     title.textContent = record.question;
     const context = document.createElement("p");
@@ -558,34 +572,37 @@ practiceForm.addEventListener("submit", async function (event) {
   const controls = [...document.querySelectorAll("#features button, #practiceForm input, #practiceForm select, #practiceForm textarea, #records button, #records input")];
   const previousDisabled = controls.map(control => control.disabled);
   controls.forEach(control => { control.disabled = true; });
-  saveButton.textContent = "기록 저장 중…";
+  saveButton.textContent = "최종 저장 중…";
+  setDraftNotice("saving", "답변을 연습 기록에 최종 저장하고 있습니다. 완료 안내가 나올 때까지 기다려 주세요.");
   submitStatus.classList.remove("is-error");
-  submitStatus.textContent = "답변을 이 브라우저에 저장하고 있습니다.";
+  submitStatus.textContent = "연습 기록에 최종 저장 중입니다. 아직 창을 닫지 말아 주세요.";
   let succeeded = false;
   try {
     await new Promise(resolve => window.setTimeout(resolve, 700));
     if (new URLSearchParams(location.search).get("save-error") === "1") throw new Error("저장 실패 확인용");
     saveRecords(nextRecords);
-    clearDraft();
+    const draftCleared = clearDraft();
     resetPractice();
+    if (draftCleared) setDraftNotice("saved", "연습 기록에 최종 저장했습니다. 임시 초안은 지웠습니다. 완료한 답변은 새로고침 후에도 연습 기록에서 확인할 수 있습니다.");
     currentFilter = "all";
     renderRecords();
     selectRecord(record.id);
-    completeMessage.textContent = "답변 기록이 완료되었습니다. 답변을 읽고 자기 점검을 해보세요.";
+    completeMessage.textContent = "최종 저장 완료 · 연습 기록에 반영했습니다. 새로고침해도 이 브라우저에서 답변을 확인할 수 있습니다.";
     completeMessage.hidden = false;
     submitStatus.textContent = "";
     recordStatus.classList.remove("is-error");
-    recordStatus.textContent = "답변을 저장했습니다. 전체 " + records.length + "개 기록이 있습니다.";
+    recordStatus.textContent = "최종 저장 완료. 전체 " + records.length + "개 기록이 있습니다.";
     moveTo("#records");
     succeeded = true;
   } catch {
     submitStatus.classList.add("is-error");
-    submitStatus.textContent = "답변을 저장하지 못했습니다. 입력 내용은 유지됩니다. 브라우저 저장 설정을 확인한 뒤 다시 기록해 주세요.";
+    setDraftNotice("save-error", "최종 저장하지 못해 연습 기록에 반영되지 않았습니다. 작성 중인 입력과 기존 초안은 유지됩니다. 브라우저 저장 설정을 확인하고 ‘답변 최종 저장하기’를 다시 눌러 주세요.");
+    submitStatus.textContent = "최종 저장 실패 · 입력과 기존 기록은 유지됩니다. 저장 설정을 확인한 뒤 다시 최종 저장해 주세요.";
   } finally {
     isSaving = false;
     practiceForm.setAttribute("aria-busy", "false");
     controls.forEach((control, index) => { if (control.isConnected) control.disabled = previousDisabled[index]; });
-    saveButton.textContent = "답변 기록 완료하기";
+    saveButton.textContent = "답변 최종 저장하기";
     if (succeeded) {
       syncTargetFields();
       setPracticePanel(0);

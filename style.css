@@ -578,3 +578,29 @@ button:disabled:hover,
 }
 .draft-notice p { margin: 0 0 12px; }
 .draft-notice button { max-width: 100%; white-space: normal; }
+
+.save-state-label {
+  color: #6f480d;
+  font-size: 18px;
+  font-weight: 800;
+}
+.draft-notice[data-state="draft"],
+.draft-notice[data-state="restored"] {
+  border-left: 5px solid #936016;
+  background-color: #fff8e8;
+}
+.draft-notice[data-state="saved"] {
+  border-left: 5px solid #245c3a;
+  background-color: #e7f7ed;
+}
+.draft-notice[data-state="saved"] .save-state-label { color: #245c3a; }
+.draft-notice[data-state$="error"] { border-left: 5px solid #9d2439; }
+.draft-notice[data-state$="error"] .save-state-label { color: #9d2439; }
+.final-save-help {
+  padding: 16px;
+  border: 1px solid #936016;
+  border-radius: 10px;
+  color: #6f480d;
+  background-color: #fff8e8;
+}
+.final-save-help strong { display: block; margin-bottom: 4px; }
