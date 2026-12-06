@@ -10,7 +10,7 @@
       href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@100..900&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="style.css?v=13.2" />
+    <link rel="stylesheet" href="style.css?v=14.1" />
   </head>
   <body>
     <a class="skip-link" href="#mainContent">본문 바로가기</a>
@@ -67,7 +67,10 @@
         <div class="draft-notice" data-state="empty">
           <p id="saveStateLabel" class="save-state-label">작성 전 · 임시 초안 없음</p>
           <p id="draftStatus" role="status" aria-live="polite">작성하면 이 탭에 초안이 임시 보관됩니다. 연습 기록에 남기려면 내용 확인 후 최종 저장을 완료해 주세요.</p>
-          <button id="discardDraftButton" class="secondary-button" type="button" hidden>초안 버리고 처음부터 시작</button>
+          <div class="draft-actions">
+            <button id="continueDraftButton" type="button" hidden>이어서 작성하기</button>
+            <button id="discardDraftButton" class="secondary-button" type="button" hidden>초안 버리고 새 질문 고르기</button>
+          </div>
         </div>
         <form id="practiceForm" novalidate aria-busy="false">
           <div id="questionPanel" class="feature-card tab-panel" role="tabpanel" aria-labelledby="questionTab">
@@ -270,6 +273,6 @@
       <p>© 2026 면접 준비 서비스</p>
     </footer>
 
-    <script src="script.js?v=13.2"></script>
+    <script src="script.js?v=14.1"></script>
   </body>
 </html>

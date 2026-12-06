@@ -577,7 +577,16 @@ button:disabled:hover,
   background-color: #fff;
 }
 .draft-notice p { margin: 0 0 12px; }
-.draft-notice button { max-width: 100%; white-space: normal; }
+.draft-actions {
+  display: flex;
+  gap: 8px;
+}
+.draft-actions button {
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 
 .save-state-label {
   color: #6f480d;

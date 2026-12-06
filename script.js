@@ -93,6 +93,7 @@ const storageKey = "interview-practice-records-v2";
 let isSaving = false;
 const draftKey = "interview-practice-draft-v1";
 const draftStatus = document.querySelector("#draftStatus");
+const continueDraftButton = document.querySelector("#continueDraftButton");
 const discardDraftButton = document.querySelector("#discardDraftButton");
 let draftReady = false;
 let draftActive = false;
@@ -110,6 +111,7 @@ function setDraftNotice(state, message) {
     "reset-error": "초안 초기화 확인 필요"
   };
   draftStatus.closest(".draft-notice").dataset.state = state;
+  continueDraftButton.hidden = state !== "restored";
   const label = document.querySelector("#saveStateLabel");
   if (label.textContent !== labels[state]) label.textContent = labels[state];
   draftStatus.classList.toggle("is-error", state.endsWith("error"));
@@ -210,7 +212,7 @@ function restoreDraft() {
     updateLocation();
     draftActive = true;
     discardDraftButton.hidden = false;
-    setDraftNotice("restored", "작성 중이던 초안과 " + step + "단계 화면을 복구했습니다. 지금 작성 중인 내용은 연습 기록에 아직 반영되지 않았습니다. 내용을 확인한 뒤 ‘답변 최종 저장하기’를 눌러 주세요.");
+    setDraftNotice("restored", "작성 중이던 초안과 " + step + "단계 화면을 복구했습니다. 이 초안을 이어서 작성하거나, 초안을 버리고 새 질문을 고를 수 있습니다. 이미 저장한 연습 기록은 유지됩니다.");
   } catch {
     clearDraft();
     resetPractice();
@@ -222,6 +224,12 @@ function restoreDraft() {
 
 practiceForm.addEventListener("input", function () { draftActive = true; queueMicrotask(persistDraft); });
 practiceForm.addEventListener("change", function () { draftActive = true; queueMicrotask(persistDraft); });
+continueDraftButton.addEventListener("click", function () {
+  const step = getDraftStep();
+  if (step === 1) questionSelect.focus();
+  else if (step === 2) answerInput.focus();
+  else document.querySelector("#confirmTitle").focus();
+});
 discardDraftButton.addEventListener("click", restartPractice);
 
 function syncTargetFields() {
