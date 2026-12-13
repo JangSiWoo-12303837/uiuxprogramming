@@ -647,6 +647,19 @@ function restartPractice() {
 }
 document.querySelector("#restartButton").addEventListener("click", restartPractice);
 
+document.querySelector(".start-link").addEventListener("click", function (event) {
+  event.preventDefault();
+  showTab(0);
+  questionSelect.focus();
+});
+
+document.querySelector("#backRecordsButton").addEventListener("click", function () {
+  recordDetail.hidden = true;
+  selectedRecordId = null;
+  moveTo("#records");
+  focusDestination("#records");
+});
+
 function showReviewResult() {
   const tips = ["질문에서 묻는 내용에 맞춰 첫 문장을 써 보세요.", "직접 겪은 경험이나 그렇게 생각한 이유를 하나 넣어 보세요.", "반복되는 표현을 줄이고 핵심 내용부터 말해 보세요."];
   const count = [...reviewChecks].filter(check => check.checked).length;
